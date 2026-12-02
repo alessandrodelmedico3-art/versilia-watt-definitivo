@@ -1,0 +1,564 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type { Article } from "@/lib/types";
+import { formatDateIt, formatDateShort, issueNumber } from "@/lib/types";
+import Book from "@/components/Book";
+import Ticker from "@/components/Ticker";
+import ArticleModal from "@/components/ArticleModal";
+import AdminPanel from "@/components/AdminPanel";
+import AuthModal from "@/components/AuthModal";
+import RedazioneLogin from "@/components/RedazioneLogin";
+import type { SessionMember } from "@/lib/auth";
+
+const BOOKMARK_KEY = "versiliawatt-bookmarks";
+
+export default function Home() {
+  const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const [member, setMember] = useState<SessionMember | null>(null);
+  const [authTab, setAuthTab] = useState<"signup" | "login" | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [chiediPassword, setChiediPassword] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [openArticle, setOpenArticle] = useState<Article | null>(null);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [bookmarks, setBookmarks] = useState<number[]>([]);
+  const [showBookmarks, setShowBookmarks] = useState(false);
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Article[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const editionDate = useMemo(() => new Date(), []);
+  const editionNumber = useMemo(() => issueNumber(editionDate), [editionDate]);
+
+  const loadArticles = useCallback(async () => {
+    try {
+      const res = await fetch("/api/articles?all=1");
+      if (res.ok) setAllArticles(await res.json());
+    } catch {
+      /* ignore */
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // ?edit=12 apre direttamente quell'articolo nella redazione.
+    const richiesto = Number(new URLSearchParams(window.location.search).get("edit"));
+    if (Number.isInteger(richiesto) && richiesto > 0) {
+      setEditId(richiesto);
+      setShowAdmin(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadArticles();
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : { member: null }))
+      .then((d) => setMember(d.member ?? null))
+      .catch(() => setMember(null));
+  }, [loadArticles]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(BOOKMARK_KEY);
+      if (raw) setBookmarks(JSON.parse(raw));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const toggleBookmark = useCallback((id: number) => {
+    setBookmarks((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((b) => b !== id)
+        : [...prev, id];
+      try {
+        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const openArticleHandler = useCallback(async (a: Article) => {
+    setOpenArticle(a);
+    try {
+      const res = await fetch(`/api/articles/${a.id}`);
+      if (res.ok) {
+        const updated = await res.json();
+        setOpenArticle(updated);
+        setAllArticles((prev) =>
+          prev.map((x) => (x.id === updated.id ? updated : x))
+        );
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const doSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q) {
+      setResults(null);
+      return;
+    }
+    setSearching(true);
+    try {
+      const res = await fetch(`/api/articles?q=${encodeURIComponent(q)}`);
+      if (res.ok) setResults(await res.json());
+    } catch {
+      /* ignore */
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const articles = useMemo(
+    () => allArticles.filter((a) => a.status !== "draft"),
+    [allArticles]
+  );
+
+  const bookmarkedArticles = useMemo(
+    () => articles.filter((a) => bookmarks.includes(a.id)),
+    [articles, bookmarks]
+  );
+
+  const totalViews = useMemo(
+    () => articles.reduce((s, a) => s + (a.views ?? 0), 0),
+    [articles]
+  );
+
+  return (
+    <div className="min-h-screen bg-[#e6ddc6]">
+      <div
+        className="pointer-events-none fixed inset-0 opacity-50"
+        style={{
+          backgroundImage:
+            "radial-gradient(ellipse at 50% 0%, rgba(250,245,232,0.9), transparent 65%), repeating-linear-gradient(90deg, rgba(43,33,26,0.02) 0 1px, transparent 1px 90px)",
+        }}
+      />
+
+      {/* Top bar */}
+      <div className="relative z-20 border-b border-[#2b211a] bg-[#f2ead6]">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="flex items-baseline gap-3">
+            <span className="masthead text-[15px] tracking-[0.16em] text-[#2b211a]">
+              Versilia Watt
+            </span>
+            <span className="hidden text-[10px] tracking-[0.2em] uppercase text-[#574a3f] sm:inline">
+              {formatDateIt(editionDate)} · N. {editionNumber}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <form onSubmit={doSearch} className="relative">
+              <input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (!e.target.value.trim()) setResults(null);
+                }}
+                placeholder="Cerca nel gazzettino..."
+                className="w-40 border border-[#2b211a]/40 bg-transparent py-1 pr-7 pl-2 text-[11px] tracking-wider outline-none placeholder:text-[#574a3f]/60 focus:border-[#2b211a] sm:w-52"
+              />
+              <button
+                type="submit"
+                className="absolute top-1/2 right-2 -translate-y-1/2 text-[#574a3f] hover:text-[#2b211a]"
+                aria-label="Cerca"
+              >
+                ⌕
+              </button>
+            </form>
+            <button
+              onClick={() => setShowBookmarks((v) => !v)}
+              className={`border px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase transition-colors ${
+                showBookmarks
+                  ? "border-[#2b211a] bg-[#2b211a] text-[#faf5e8]"
+                  : "border-[#2b211a]/40 text-[#2b211a] hover:border-[#2b211a]"
+              }`}
+            >
+              ★ {bookmarks.length}
+            </button>
+            {member ? (
+              <button
+                onClick={() => setAuthTab("signup")}
+                className="max-w-[130px] truncate border border-[#566b3f] bg-[#566b3f] px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#faf5e8]"
+                title={member.email}
+              >
+                {member.name.split(" ")[0]}
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={() => setAuthTab("login")}
+                  className="border border-[#2b211a]/40 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#2b211a] transition-colors hover:border-[#2b211a]"
+                >
+                  Accedi
+                </button>
+                <Link
+                  href="/iscriviti"
+                  className="border border-[#566b3f] bg-[#566b3f] px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#faf5e8] transition-colors hover:bg-[#3d4d2c]"
+                >
+                  Iscriviti
+                </Link>
+              </>
+            )}
+            <Link
+              href="/carica"
+              className="border border-[#2b211a]/40 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#2b211a] transition-colors hover:border-[#2b211a]"
+            >
+              ⇧ Carica
+            </Link>
+            <button
+              onClick={() => setChiediPassword(true)}
+              className="border border-[#2b211a]/40 px-2.5 py-1 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#2b211a] transition-colors hover:border-[#2b211a]"
+            >
+              ✎ Redazione
+            </button>
+          </div>
+        </div>
+        <Ticker />
+      </div>
+
+      {/* Masthead */}
+      <header className="relative z-10 px-4 pt-7 pb-3 text-center">
+        <h1 className="masthead text-[clamp(38px,8.2vw,86px)] text-[#2b211a]">
+          Versilia Watt
+        </h1>
+        <p className="mt-3 text-[clamp(15px,2vw,22px)] leading-tight text-[#2b211a]">
+          Il gazzettino della transizione energetica del Comune di Camaiore
+        </p>
+        <div className="mx-auto mt-4 max-w-[1240px] px-2">
+          <div className="rule-double" />
+          <div className="flex items-center justify-between px-[4%] py-2">
+            {["Prudici", "Condividi", "Risparmia"].map((t, i) => (
+              <span key={t} className="flex items-center gap-3">
+                {i > 0 && <span className="text-[10px]">●</span>}
+                <span className="eyebrow text-[clamp(9px,1.2vw,13px)] text-[#2b211a]">
+                  {t}
+                </span>
+              </span>
+            ))}
+          </div>
+          <div className="h-px bg-[#2b211a]" />
+        </div>
+      </header>
+
+      {/* Main */}
+      <main id="giornale" className="relative z-10 px-2 pt-4 pb-8 sm:px-4">
+        {loading ? (
+          <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+            <div className="masthead animate-pulse text-4xl text-[#2b211a]">
+              Versilia Watt
+            </div>
+            <p className="text-sm text-[#574a3f] italic">
+              La redazione sta preparando il bollettino...
+            </p>
+          </div>
+        ) : showBookmarks ? (
+          <BookmarksView
+            articles={bookmarkedArticles}
+            onOpen={openArticleHandler}
+            onBack={() => setShowBookmarks(false)}
+            onRemove={toggleBookmark}
+          />
+        ) : (
+          <Book
+            articles={articles}
+            editionDate={editionDate}
+            editionNumber={editionNumber}
+            onOpenArticle={openArticleHandler}
+            onSignup={() => setAuthTab("signup")}
+            onLogin={() => setAuthTab("login")}
+            memberName={member?.name ?? null}
+          />
+        )}
+
+        {!showBookmarks && (
+          <p className="mt-6 text-center text-[10px] tracking-[0.22em] uppercase text-[#574a3f]">
+            Usa le frecce ← → · scorri con il dito · tocca i bordi delle pagine
+          </p>
+        )}
+      </main>
+
+      {/* Dal Comune di Camaiore */}
+      <section className="relative z-10 px-4 pb-2">
+        <div className="mx-auto max-w-[1180px]">
+          <div className="border-2 border-[#2b211a] bg-[#f2ead6] p-4 sm:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <img
+                src="/images/cer-camaiore-logo.jpg"
+                alt="Logo della CER Camaiore"
+                className="h-24 w-24 shrink-0 border border-[#2b211a]/25 object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="eyebrow text-[9px] text-[#566b3f]">
+                  Dal Comune di Camaiore · 7 novembre 2025
+                </p>
+                <h2 className="headline mt-1 text-[22px] leading-tight font-semibold">
+                  Nasce ufficialmente la Comunità Energetica Rinnovabile di Camaiore
+                </h2>
+                <p className="mt-1 text-[14px] leading-snug text-[#3a2f27]">
+                  Sottoscritto l&apos;atto dai soci fondatori. Restano aperte le adesioni
+                  gratuite: già oltre 50 domande protocollate.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 self-start sm:self-auto">
+                <Link
+                  href="/nasce-la-cer"
+                  className="border border-[#2b211a] bg-[#2b211a] px-4 py-2.5 text-center text-[10px] font-semibold tracking-[0.18em] uppercase text-[#faf5e8] transition-colors hover:bg-[#566b3f]"
+                >
+                  Leggi il comunicato
+                </Link>
+                <Link
+                  href="/fotovoltaico"
+                  className="border border-[#2b211a]/50 px-4 py-2.5 text-center text-[10px] font-semibold tracking-[0.18em] uppercase text-[#2b211a] transition-colors hover:border-[#2b211a]"
+                >
+                  Guida al fotovoltaico
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Entra con noi */}
+      <section className="relative z-10 px-4 pb-10">
+        <div className="mx-auto max-w-[1180px]">
+          <div className="rule-double mb-6" />
+          <div className="grid gap-5 sm:grid-cols-3">
+            {[
+              {
+                title: "Hai un impianto fotovoltaico?",
+                text: "Se produci più di quanto consumi, le eccedenze possono diventare energia condivisa per la comunità.",
+                cta: "Entra con noi",
+                page: 10,
+              },
+              {
+                title: "Vuoi energia pulita a costi ridotti?",
+                text: "Anche senza impianto puoi aderire come consumatore e ricevere la quota di incentivi prevista dal regolamento.",
+                cta: "Scopri come",
+                page: 2,
+              },
+              {
+                title: "Sportello energia",
+                text: "Municipio di Camaiore, martedì e giovedì 15–18. Gazebo in piazza il sabato mattina, 9–12.",
+                cta: "Contatti",
+                page: 10,
+              },
+            ].map((c) => (
+              <div key={c.title} className="border border-[#2b211a]/50 p-4">
+                <h3 className="headline text-[19px] leading-tight font-semibold uppercase">
+                  {c.title}
+                </h3>
+                <p className="mt-2 text-[14px] leading-snug text-[#574a3f]">
+                  {c.text}
+                </p>
+                <a
+                  href="#giornale"
+                  onClick={() => {
+                    const el = document.getElementById("giornale");
+                    el?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="mt-3 inline-block text-[11px] font-semibold tracking-[0.2em] uppercase underline underline-offset-4 hover:opacity-60"
+                >
+                  {c.cta}
+                </a>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 text-center text-[13px] text-[#574a3f] italic">
+            Associazione senza scopo di lucro · info@versiliawatt.it ·{" "}
+            {articles.length} articoli · {totalViews.toLocaleString("it-IT")}{" "}
+            letture
+          </p>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-[#2b211a] bg-[#f2ead6] px-4 py-6 text-center">
+        <p className="masthead text-[22px] text-[#2b211a]">Versilia Watt</p>
+        <p className="mt-2 text-[12px] tracking-[0.14em] uppercase text-[#574a3f]">
+          Comunità Ecologica di Camaiore · {formatDateShort(editionDate)}
+        </p>
+        <p className="mt-1 text-[12px] text-[#574a3f] italic">
+          Prudici, condividi, risparmia. Nessuna promessa di guadagno: energia
+          condivisa, misurata e rendicontata.
+        </p>
+        <p className="mt-2 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#566b3f]">
+          versione 6
+        </p>
+      </footer>
+
+      {/* Search results */}
+      {results !== null && (
+        <div
+          className="fixed inset-0 z-[90] flex items-start justify-center bg-[#2b211a]/75 p-4 pt-16 backdrop-blur-sm"
+          onClick={() => setResults(null)}
+        >
+          <div
+            className="animate-modal-in paper-texture max-h-[70vh] w-full max-w-xl overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 flex items-center justify-between border-b border-[#2b211a]/30 bg-[#faf5e8] px-5 py-3">
+              <h3 className="headline text-xl font-semibold">
+                Risultati per «{query}»
+              </h3>
+              <button
+                onClick={() => setResults(null)}
+                className="border border-[#2b211a] px-2 py-0.5 text-sm"
+                aria-label="Chiudi ricerca"
+              >
+                ×
+              </button>
+            </div>
+            <div className="px-5 py-4">
+              {searching ? (
+                <p className="text-sm text-[#574a3f] italic">Ricerca in corso...</p>
+              ) : results.length === 0 ? (
+                <p className="text-sm text-[#574a3f] italic">
+                  Nessun articolo trovato. Prova con un&apos;altra parola.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {results.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => {
+                        setResults(null);
+                        openArticleHandler(a);
+                      }}
+                      className="group block w-full border-b border-[#2b211a]/15 pb-3 text-left"
+                    >
+                      <span className="eyebrow text-[9px] text-[#574a3f]">
+                        {a.category} · Pag. {a.pageNumber}
+                      </span>
+                      <span className="headline block text-lg leading-tight font-semibold group-hover:underline">
+                        {a.title}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] text-[#574a3f]">
+                        {a.subtitle}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {openArticle && (
+        <ArticleModal
+          article={openArticle}
+          bookmarked={bookmarks.includes(openArticle.id)}
+          onToggleBookmark={toggleBookmark}
+          onClose={() => setOpenArticle(null)}
+        />
+      )}
+
+      {authTab && (
+        <AuthModal
+          initialTab={authTab}
+          member={member}
+          onAuthenticated={(m) => setMember(m)}
+          onLogout={() => setMember(null)}
+          onClose={() => setAuthTab(null)}
+        />
+      )}
+
+      {chiediPassword && (
+        <RedazioneLogin
+          onAutenticato={() => {
+            setChiediPassword(false);
+            setShowAdmin(true);
+          }}
+          onClose={() => setChiediPassword(false)}
+        />
+      )}
+
+      {showAdmin && (
+        <AdminPanel
+          articles={allArticles}
+          initialEditId={editId}
+          onClose={() => setShowAdmin(false)}
+          onChanged={loadArticles}
+        />
+      )}
+    </div>
+  );
+}
+
+function BookmarksView({
+  articles,
+  onOpen,
+  onBack,
+  onRemove,
+}: {
+  articles: Article[];
+  onOpen: (a: Article) => void;
+  onBack: () => void;
+  onRemove: (id: number) => void;
+}) {
+  return (
+    <div className="animate-fade-up mx-auto max-w-3xl">
+      <div className="flex items-center justify-between">
+        <h2 className="headline text-3xl font-semibold">I tuoi segnalibri</h2>
+        <button
+          onClick={onBack}
+          className="border border-[#2b211a]/50 px-4 py-1.5 text-[10px] font-semibold tracking-[0.18em] uppercase transition-colors hover:border-[#2b211a]"
+        >
+          ← Torna al gazzettino
+        </button>
+      </div>
+      {articles.length === 0 ? (
+        <div className="paper-texture mt-5 p-8 text-center shadow-xl">
+          <p className="headline text-xl font-semibold italic">
+            Nessun segnalibro ancora
+          </p>
+          <p className="mt-2 text-sm text-[#574a3f]">
+            Apri un articolo e tocca «Segnalibro» per salvarlo qui.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-5 space-y-3">
+          {articles.map((a) => (
+            <div
+              key={a.id}
+              className="paper-texture group flex items-start gap-4 p-4 shadow-xl"
+            >
+              {a.imageUrl && (
+                <img
+                  src={a.imageUrl}
+                  alt={a.title}
+                  className="np-photo hidden h-20 w-28 shrink-0 object-cover sm:block"
+                />
+              )}
+              <button onClick={() => onOpen(a)} className="flex-1 text-left">
+                <span className="eyebrow text-[9px] text-[#574a3f]">
+                  {a.category} · Pag. {a.pageNumber}
+                </span>
+                <span className="headline block text-xl leading-tight font-semibold group-hover:underline">
+                  {a.title}
+                </span>
+                <span className="mt-1 block text-[13px] text-[#574a3f]">
+                  {a.subtitle}
+                </span>
+              </button>
+              <button
+                onClick={() => onRemove(a.id)}
+                className="shrink-0 text-xs text-[#574a3f] transition-colors hover:text-[#2b211a]"
+                aria-label="Rimuovi segnalibro"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

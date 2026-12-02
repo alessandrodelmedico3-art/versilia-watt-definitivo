@@ -1,0 +1,34 @@
+# dipendenze
+node_modules/
+.pnp
+.pnp.js
+
+# build
+.next/
+out/
+build/
+dist/
+
+# variabili d'ambiente (mai su GitHub)
+.env
+.env.local
+.env*.local
+
+# sistema e editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode/
+.idea/
+
+# file generati
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# archivi di backup generati dall'app
+public/download/*.zip
+
+# file caricati dall'utente
+uploads/
+!uploads/LEGGIMI.txt

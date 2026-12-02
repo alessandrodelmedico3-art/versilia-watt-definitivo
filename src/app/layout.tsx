@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import "./globals.css";
+import ModalitaSwitch from "@/components/ModalitaSwitch";
+
+export const metadata: Metadata = {
+  title: "Versilia Watt — Il gazzettino della transizione energetica",
+  description:
+    "Il gazzettino della transizione energetica del Comune di Camaiore: comunità energetica rinnovabile, fotovoltaico, risparmio in bolletta. Sfogliabile online.",
+};
+
+// I font arrivano da Google Fonts via CSS: in questo modo il build non dipende
+// da una richiesta di rete e resta riproducibile anche offline.
+const FONTS =
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=EB+Garamond:ital,wght@0,400..700;1,400..600&display=swap";
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="it">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS} />
+      </head>
+      <body className="antialiased">
+        <div className="sticky top-0 z-[80] flex justify-center border-b border-[#cdbf9f] bg-[#faf5e8] py-1.5">
+          <ModalitaSwitch />
+        </div>
+        {children}
+      </body>
+    </html>
+  );
+}

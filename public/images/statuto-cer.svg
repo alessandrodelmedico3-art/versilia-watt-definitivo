@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="t">
+  <title id="t">Statuto della CER Camaiore</title>
+  <circle cx="200" cy="200" r="198" fill="#ffffff"/>
+  <circle cx="200" cy="200" r="182" fill="none" stroke="#1B4B8F" stroke-width="13"/>
+  <defs><clipPath id="globo"><circle cx="200" cy="168" r="82"/></clipPath></defs>
+
+  <!-- globo: sole, colline, acqua -->
+  <g clip-path="url(#globo)">
+    <rect x="118" y="86" width="164" height="164" fill="#F2B705"/>
+    <circle cx="200" cy="156" r="36" fill="#FFD447"/>
+    <g stroke="#FFD447" stroke-width="6" stroke-linecap="round">
+      <path d="M200 104 v-12"/><path d="M234 120 l9 -9"/><path d="M250 156 h12"/>
+      <path d="M234 190 l9 9"/><path d="M166 120 l-9 -9"/><path d="M150 156 h-12"/>
+    </g>
+    <path d="M112 208 C150 178 180 194 200 202 C226 212 258 182 288 196 L288 250 L112 250 Z" fill="#2E9E52"/>
+    <path d="M112 238 C150 224 180 244 200 238 C226 232 258 248 288 236 L288 250 L112 250 Z" fill="#2C7FD0"/>
+    <path d="M124 246 q18 -8 36 0 t36 0 t36 0 t36 0" fill="none" stroke="#BBDDF6" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- rete di nodi bianchi sopra le colline -->
+  <g stroke="#ffffff" stroke-width="3" opacity="0.95">
+    <path d="M150 190 L200 200 L250 190"/><path d="M175 222 L225 222"/>
+    <path d="M150 190 L175 222"/><path d="M250 190 L225 222"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="150" cy="190" r="6.5"/><circle cx="200" cy="200" r="6.5"/><circle cx="250" cy="190" r="6.5"/>
+    <circle cx="175" cy="222" r="6.5"/><circle cx="225" cy="222" r="6.5"/>
+  </g>
+
+  <!-- palo con bandiera -->
+  <path d="M236 84 v164" stroke="#1B4B8F" stroke-width="8" stroke-linecap="round"/>
+  <path d="M236 86 h32 v20 h-32Z" fill="#2C6FD1"/>
+
+  <!-- scritta -->
+  <text x="200" y="304" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="40" letter-spacing="1" fill="#1B4B8F">STATUTO</text>
+  <text x="200" y="332" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="22" letter-spacing="0.5" fill="#1B4B8F">CER CAMAIORE</text>
+</svg>

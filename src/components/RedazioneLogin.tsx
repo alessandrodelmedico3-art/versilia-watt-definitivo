@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+interface Props {
+  onAutenticato: () => void;
+  onClose: () => void;
+}
+
+export default function RedazioneLogin({ onAutenticato, onClose }: Props) {
+  const [password, setPassword] = useState("");
+  const [errore, setErrore] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const entra = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrore("");
+    try {
+      const res = await fetch("/api/redazione", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      if (!res.ok) {
+        const dati = await res.json();
+        setErrore(dati.error ?? "Password errata.");
+        return;
+      }
+      setPassword("");
+      onAutenticato();
+    } catch {
+      setErrore("Connessione non riuscita. Riprova.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[115] flex items-center justify-center bg-[#2b211a]/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="animate-modal-in paper-texture w-full max-w-sm shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between border-b border-[#2b211a]/25 px-5 py-3">
+          <p className="masthead text-[16px] text-[#2b211a]">Redazione</p>
+          <button
+            onClick={onClose}
+            aria-label="Chiudi"
+            className="flex h-8 w-8 items-center justify-center border border-[#2b211a] bg-[#2b211a] text-base text-[#faf5e8]"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={entra} className="px-5 py-6">
+          <p className="text-[13.5px] leading-snug text-[#3a2f27] italic">
+            Inserisci la password della redazione per scrivere e pubblicare gli articoli.
+          </p>
+          <label className="mt-4 block">
+            <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#574a3f]">
+              Password
+            </span>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoFocus
+              required
+              autoComplete="current-password"
+              className="mt-1 w-full border border-[#2b211a]/40 bg-transparent px-3 py-2 text-[15px] outline-none focus:border-[#2b211a]"
+            />
+          </label>
+
+          {errore && (
+            <p role="alert" className="mt-3 border-l-2 border-[#a31621] bg-[#a31621]/5 px-2 py-1.5 text-[13px] text-[#a31621]">
+              {errore}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={busy}
+            className="mt-4 w-full bg-[#566b3f] px-4 py-3 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#faf5e8] transition-colors hover:bg-[#3d4d2c] disabled:opacity-50"
+          >
+            {busy ? "Verifica…" : "Entra nella redazione"}
+          </button>
+
+          <p className="mt-3 text-[11px] leading-snug text-[#574a3f]">
+            La password si imposta con la variabile d&apos;ambiente{" "}
+            <code className="bg-[#2b211a]/10 px-1">REDAZIONE_PASSWORD</code>. Quella predefinita è
+            <code className="mx-1 bg-[#2b211a]/10 px-1">versilia2026</code>: cambiala prima di
+            pubblicare il sito.
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}

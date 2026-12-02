@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-serif: "EB Garamond", Georgia, serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
+
+  --color-paper: #faf5e8;
+  --color-paper-2: #f5eedb;
+  --color-desk: #e6ddc6;
+  --color-ink: #2b211a;
+  --color-ink-soft: #574a3f;
+  --color-line: #2b211a;
+  --color-sun: #c08a2e;
+  --color-leaf: #566b3f;
+}
+
+html,
+body {
+  background: #e6ddc6;
+  color: #2b211a;
+  font-family: var(--font-serif);
+}
+
+/* ---------- Paper ---------- */
+.paper-texture {
+  background-color: #faf5e8;
+  background-image:
+    radial-gradient(ellipse at 25% 8%, rgba(47, 35, 28, 0.035), transparent 60%),
+    radial-gradient(ellipse at 80% 92%, rgba(192, 138, 46, 0.07), transparent 55%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(43, 33, 26, 0.012) 0px,
+      rgba(43, 33, 26, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.paper-texture-dark {
+  background-color: #f2ead6;
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgba(192, 138, 46, 0.09), transparent 55%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(43, 33, 26, 0.016) 0px,
+      rgba(43, 33, 26, 0.016) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+/* ---------- Book ---------- */
+.book-scene {
+  perspective: 2600px;
+  perspective-origin: 50% 50%;
+}
+
+.flip-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  z-index: 30;
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+/* ---------- Newspaper typography ---------- */
+.headline {
+  font-family: var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+.masthead {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  line-height: 0.94;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  font-weight: 600;
+}
+
+.drop-cap::first-letter {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 3.2em;
+  float: left;
+  line-height: 0.8;
+  padding-right: 0.1em;
+  padding-top: 0.06em;
+  color: #2b211a;
+}
+
+/* Double rule, exactly like the gazzettino */
+.rule-thick {
+  border-top: 3px solid #2b211a;
+}
+.rule-thin {
+  border-top: 1px solid #2b211a;
+}
+.rule-double {
+  border-top: 3px solid #2b211a;
+  border-bottom: 1px solid #2b211a;
+  height: 5px;
+}
+.rule-double-b {
+  border-top: 1px solid #2b211a;
+  border-bottom: 3px solid #2b211a;
+  height: 5px;
+}
+
+.underline-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+/* ---------- Page container + responsive newspaper grids ---------- */
+.np-page {
+  container-type: inline-size;
+}
+
+.np-photo {
+  filter: sepia(0.14) saturate(0.9) contrast(0.98);
+}
+
+.cover-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+@container (min-width: 420px) {
+  .cover-grid {
+    grid-template-columns: 1.04fr 1fr 0.94fr;
+    gap: 0.75rem;
+  }
+}
+
+.np-2col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+@container (min-width: 420px) {
+  .np-2col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.np-3col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7rem;
+}
+@container (min-width: 430px) {
+  .np-3col {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+.dotted-leader {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.dotted-leader::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px dotted #2b211a;
+  opacity: 0.45;
+  transform: translateY(-0.18em);
+}
+
+/* ---------- Ticker ---------- */
+@keyframes ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+.ticker-track {
+  animation: ticker-scroll 48s linear infinite;
+}
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+/* ---------- Animations ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-modal-in {
+  animation: modal-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::selection {
+  background: #2b211a;
+  color: #faf5e8;
+}
+
+/* ---------- Cover art adaptive (stacked vs columns) ---------- */
+.cover-art {
+  aspect-ratio: 0.95 / 1;
+  width: 100%;
+  object-fit: cover;
+}
+@container (max-width: 419px) {
+  .cover-art {
+    aspect-ratio: 16 / 8.5;
+  }
+  .cover-sole {
+    display: none;
+  }
+  .cover-cta {
+    margin-top: 0.4rem;
+  }
+}
+
+/* ---------- Stampa / PDF ---------- */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 6mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    height: 276mm;
+    box-shadow: none !important;
+    border: none !important;
+    break-after: page;
+    page-break-after: always;
+    overflow: hidden;
+  }
+
+  .print-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+/* ---------- Articoli lunghi su facciata unica: due colonne ---------- */
+.np-cols2 {
+  columns: 2;
+  column-gap: 1.1cqw;
+  column-rule: 1px solid rgba(43, 33, 26, 0.18);
+  text-align: justify;
+  hyphens: auto;
+}
+.np-cols2 p {
+  break-inside: auto;
+}
+
+/* Il simbolo dell'euro deve avere sempre un glifo disponibile */
+.np-euro {
+  font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+}
